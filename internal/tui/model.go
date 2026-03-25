@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"fmt"
+	"os"
 	"sort"
 	"strings"
 	"time"
@@ -150,6 +151,21 @@ func Run() error {
 		collapsed:      map[string]bool{},
 		previousStatus: map[string]session.Status{},
 		notifiedAt:     map[string]time.Time{},
+	}
+
+	windowID, _ := wrapper.FrontWindowID()
+	processStartTime, _ := session.ProcessStartTime(os.Getpid())
+	if windowID != 0 {
+		if err := app.WriteRailState(paths, app.RailState{
+			PID:              os.Getpid(),
+			ProcessStartTime: processStartTime,
+			WindowID:         windowID,
+		}); err != nil {
+			return err
+		}
+		defer func() {
+			_ = app.ClearRailState(paths, os.Getpid())
+		}()
 	}
 
 	_, err = tea.NewProgram(m).Run()

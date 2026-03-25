@@ -16,6 +16,7 @@ import (
 
 	"github.com/creack/pty"
 	"github.com/google/uuid"
+	"golang.org/x/term"
 
 	"terminalrail/internal/app"
 	"terminalrail/internal/session"
@@ -48,6 +49,12 @@ func RunExec(ctx context.Context, opts ExecOptions) (int, error) {
 		return 1, err
 	}
 	defer store.Close()
+
+	restoreTerminal, err := makeTerminalRaw(os.Stdin)
+	if err != nil {
+		return 1, err
+	}
+	defer restoreTerminal()
 
 	command := exec.CommandContext(ctx, opts.Tool)
 	if opts.Task != "" {
@@ -308,6 +315,22 @@ func relayOutput(ptmx *os.File, stdout io.Writer, ring *RingBuffer, detector *se
 
 func pipeInput(ptmx *os.File) {
 	_, _ = io.Copy(ptmx, os.Stdin)
+}
+
+func makeTerminalRaw(file *os.File) (func(), error) {
+	fd := int(file.Fd())
+	if !term.IsTerminal(fd) {
+		return func() {}, nil
+	}
+
+	state, err := term.MakeRaw(fd)
+	if err != nil {
+		return nil, fmt.Errorf("set terminal raw mode: %w", err)
+	}
+
+	return func() {
+		_ = term.Restore(fd, state)
+	}, nil
 }
 
 func watchResize(ptmx *os.File) {

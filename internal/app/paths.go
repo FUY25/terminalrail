@@ -3,7 +3,6 @@ package app
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 )
 
@@ -54,13 +53,23 @@ func PeekSocketPath(paths Paths, sessionID string) string {
 }
 
 func ExecutablePath() (string, error) {
-	path, err := exec.LookPath(os.Args[0])
+	path, err := os.Executable()
 	if err != nil {
 		return "", fmt.Errorf("locate current executable: %w", err)
 	}
+
+	path, err = filepath.Abs(path)
+	if err != nil {
+		return "", fmt.Errorf("resolve absolute executable path: %w", err)
+	}
+
 	resolved, err := filepath.EvalSymlinks(path)
 	if err != nil {
 		return path, nil
+	}
+	resolved, err = filepath.Abs(resolved)
+	if err != nil {
+		return resolved, nil
 	}
 	return resolved, nil
 }
