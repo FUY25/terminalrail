@@ -8,7 +8,6 @@ tr
 
 # Go
 vendor/
-go.sum
 
 # SQLite
 *.db
