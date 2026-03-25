@@ -214,5 +214,11 @@ func truncateTail(s string) string {
 	if len(s) <= 512 {
 		return s
 	}
-	return s[len(s)-512:]
+	t := s[len(s)-512:]
+	// Skip any leading bytes that are UTF-8 continuation bytes (10xxxxxx)
+	// to avoid splitting a multi-byte character at the boundary.
+	for len(t) > 0 && t[0]&0xC0 == 0x80 {
+		t = t[1:]
+	}
+	return t
 }

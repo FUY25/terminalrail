@@ -139,7 +139,7 @@ type RingBuffer struct {
 	mu        sync.RWMutex
 	max       int
 	lines     []string
-	partial   string
+	partial   strings.Builder
 	pendingCR bool
 }
 
@@ -154,12 +154,12 @@ func (r *RingBuffer) WriteChunk(chunk []byte) {
 	for _, b := range chunk {
 		if r.pendingCR {
 			if b == '\n' {
-				r.push(r.partial)
-				r.partial = ""
+				r.push(r.partial.String())
+				r.partial.Reset()
 				r.pendingCR = false
 				continue
 			}
-			r.partial = ""
+			r.partial.Reset()
 			r.pendingCR = false
 		}
 
@@ -167,10 +167,10 @@ func (r *RingBuffer) WriteChunk(chunk []byte) {
 		case '\r':
 			r.pendingCR = true
 		case '\n':
-			r.push(r.partial)
-			r.partial = ""
+			r.push(r.partial.String())
+			r.partial.Reset()
 		default:
-			r.partial += string(b)
+			r.partial.WriteByte(b)
 		}
 	}
 }
@@ -180,8 +180,8 @@ func (r *RingBuffer) Snapshot() string {
 	defer r.mu.RUnlock()
 
 	lines := append([]string(nil), r.lines...)
-	if r.partial != "" {
-		lines = append(lines, r.partial)
+	if r.partial.Len() > 0 {
+		lines = append(lines, r.partial.String())
 	}
 	return strings.Join(lines, "\n")
 }

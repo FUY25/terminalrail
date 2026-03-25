@@ -734,6 +734,8 @@ func sortSessions(items []session.Session) {
 }
 
 func fuzzyMatch(value, query string) bool {
+	value = strings.ToLower(value)
+	query = strings.ToLower(query)
 	if strings.Contains(value, query) {
 		return true
 	}
@@ -754,11 +756,4 @@ func keyMatches(msg tea.KeyMsg, binding interface{ Keys() []string }) bool {
 		}
 	}
 	return false
-}
-
-func max(a, b int) int {
-	if a > b {
-		return a
-	}
-	return b
 }

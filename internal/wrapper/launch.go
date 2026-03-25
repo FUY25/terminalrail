@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+	"time"
 
 	"terminalrail/internal/app"
 )
@@ -78,12 +79,13 @@ func FrontWindowID() (int, error) {
 }
 
 func FetchPeek(paths app.Paths, sessionID string, limit int) (string, error) {
-	conn, err := net.Dial("unix", app.PeekSocketPath(paths, sessionID))
+	conn, err := net.DialTimeout("unix", app.PeekSocketPath(paths, sessionID), 2*time.Second)
 	if err != nil {
 		return "", fmt.Errorf("connect to peek socket: %w", err)
 	}
 	defer conn.Close()
 
+	_ = conn.SetDeadline(time.Now().Add(3 * time.Second))
 	var buffer bytes.Buffer
 	if _, err := buffer.ReadFrom(conn); err != nil {
 		return "", fmt.Errorf("read peek output: %w", err)
