@@ -1,0 +1,31 @@
+# Binaries
+terminalrail
+tr
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Go
+vendor/
+go.sum
+
+# SQLite
+*.db
+*.db-shm
+*.db-wal
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# TerminalRail runtime
+.terminalrail/
