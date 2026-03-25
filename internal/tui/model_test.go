@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -62,4 +63,80 @@ func TestVisibleRowsKeepsSelectionInViewport(t *testing.T) {
 	if visible[0].SessionID != "3" || visible[1].SessionID != "4" {
 		t.Fatalf("expected selected session and trailing context, got %#v", visible)
 	}
+}
+
+func TestFuzzyMatch(t *testing.T) {
+	tests := []struct {
+		name  string
+		value string
+		query string
+		want  bool
+	}{
+		{name: "exact match", value: "terminalrail", query: "terminalrail", want: true},
+		{name: "substring", value: "terminalrail", query: "rail", want: true},
+		{name: "case mismatch", value: "TerminalRail", query: "rail", want: true},
+		{name: "no match", value: "terminalrail", query: "xyz", want: false},
+		{name: "empty query", value: "terminalrail", query: "", want: true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := fuzzyMatch(tc.value, tc.query); got != tc.want {
+				t.Fatalf("fuzzyMatch(%q, %q) = %v, want %v", tc.value, tc.query, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestSortSessions(t *testing.T) {
+	now := time.Date(2026, 3, 25, 10, 0, 0, 0, time.UTC)
+
+	t.Run("single item", func(t *testing.T) {
+		items := []session.Session{{
+			SessionID:  "only",
+			Status:     session.StatusRunning,
+			LastActive: now,
+			CreatedAt:  now,
+		}}
+		sortSessions(items)
+		if len(items) != 1 || items[0].SessionID != "only" {
+			t.Fatalf("single-item sort changed slice unexpectedly: %#v", items)
+		}
+	})
+
+	t.Run("priority then recency", func(t *testing.T) {
+		items := []session.Session{
+			{
+				SessionID:  "running-newer",
+				Status:     session.StatusRunning,
+				LastActive: now,
+				CreatedAt:  now,
+			},
+			{
+				SessionID:  "error",
+				Status:     session.StatusError,
+				LastActive: now.Add(-time.Minute),
+				CreatedAt:  now.Add(-time.Minute),
+			},
+			{
+				SessionID:  "needs-input",
+				Status:     session.StatusNeedsInput,
+				LastActive: now.Add(-2 * time.Minute),
+				CreatedAt:  now.Add(-2 * time.Minute),
+			},
+			{
+				SessionID:  "running-older",
+				Status:     session.StatusRunning,
+				LastActive: now.Add(-3 * time.Minute),
+				CreatedAt:  now.Add(-3 * time.Minute),
+			},
+		}
+
+		sortSessions(items)
+		got := []string{items[0].SessionID, items[1].SessionID, items[2].SessionID, items[3].SessionID}
+		want := []string{"needs-input", "error", "running-newer", "running-older"}
+		if !slices.Equal(got, want) {
+			t.Fatalf("sortSessions order = %#v, want %#v", got, want)
+		}
+	})
 }
